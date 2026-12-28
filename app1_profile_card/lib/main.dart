@@ -4,31 +4,75 @@ void main() {
   runApp(const StudentApp());
 }
 
-class StudentApp extends StatelessWidget {
+class StudentApp extends StatefulWidget {
   const StudentApp({super.key});
+
+  @override
+  State<StudentApp> createState() => _StudentAppState();
+}
+
+class _StudentAppState extends State<StudentApp> {
+  bool isDarkMode = false;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Student Digital ID',
+
+      themeMode: isDarkMode
+          ? ThemeMode.dark
+          : ThemeMode.light,
+
       theme: ThemeData(
-        primarySwatch: Colors.indigo,
+        useMaterial3: true,
+        colorSchemeSeed: Colors.indigo,
+        brightness: Brightness.light,
       ),
-      home: const StudentProfileScreen(),
+
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.indigo,
+        brightness: Brightness.dark,
+      ),
+
+      home: StudentProfileScreen(
+        isDarkMode: isDarkMode,
+        onThemeChanged: (value) {
+          setState(() {
+            isDarkMode = value;
+          });
+        },
+      ),
     );
   }
 }
 
+
 class StudentProfileScreen extends StatelessWidget {
-  const StudentProfileScreen({super.key});
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
+
+  const StudentProfileScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onThemeChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Student Digital ID'),
-        centerTitle: true,
+        actions: [
+          Icon(
+            isDarkMode ? Icons.dark_mode : Icons.light_mode,
+          ),
+          Switch(
+            value: isDarkMode,
+            onChanged: onThemeChanged,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
