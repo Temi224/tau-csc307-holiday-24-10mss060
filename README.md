@@ -12,7 +12,7 @@
 ## Applications
 
 ### 1. [App 1: Student Digital ID & Profile Card](app1_profile_card/README.md)
-A clean, responsive digital student profile screen styled with a blue faculty theme, displaying the student's avatar, full name, matriculation number, department, academic level, bio, interactive contact cards (`Email`, `Phone`, `GitHub`), and a Light/Dark Mode toggle switch.
+A clean, responsive digital student profile screen styled with the faculty's blue color, displaying the student's avatar, full name, matriculation number, department, academic level, bio, interactive contact cards (`Email`, `Phone`, `GitHub`), and a Light/Dark Mode toggle switch.
 
 #### Screenshots
 - [Light Mode (`app1_profile_card/screenshots/light.png`)](app1_profile_card/screenshots/light.png)
