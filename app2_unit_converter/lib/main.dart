@@ -70,7 +70,10 @@ class _CalculatorHomePageState extends State<CalculatorHomePage> {
   }
 }
 
-// UNIT CONVERTER SCREEN
+// ==========================================
+// UNIT CONVERTER
+// ==========================================
+
 class UnitConverterTab extends StatefulWidget {
   const UnitConverterTab({super.key});
 
@@ -104,28 +107,25 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
   void changeCategory(String category) {
     setState(() {
       selectedCategory = category;
-
       fromUnit = units[category]![0];
       toUnit = units[category]![1];
-
       result = '';
     });
   }
 
   double convert(double value) {
-    // TEMPERATURE CONVERSION
+    // TEMPERATURE
     if (selectedCategory == 'Temperature') {
       if (fromUnit == toUnit) return value;
 
-      if (fromUnit == 'Celsius' &&
-          toUnit == 'Fahrenheit') {
+      if (fromUnit == 'Celsius') {
         return (value * 9 / 5) + 32;
       }
 
       return (value - 32) * 5 / 9;
     }
 
-    // LENGTH CONVERSION
+    // LENGTH
     if (selectedCategory == 'Length') {
       double metres;
 
@@ -143,7 +143,7 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
       return metres * 3.28084;
     }
 
-    // WEIGHT CONVERSION
+    // WEIGHT
     if (fromUnit == toUnit) return value;
 
     if (fromUnit == 'Kilograms') {
@@ -203,7 +203,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
           const SizedBox(height: 24),
 
-          // CATEGORY SELECTION
           const Text(
             'Conversion Category',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -232,7 +231,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
           const SizedBox(height: 20),
 
-          // INPUT FIELD
           const Text(
             'Enter Value',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -255,7 +253,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
           const SizedBox(height: 20),
 
-          // UNIT SELECTION
           const Text(
             'Convert From',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -316,7 +313,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
           const SizedBox(height: 24),
 
-          // CONVERT BUTTON
           ElevatedButton.icon(
             onPressed: performConversion,
             icon: const Icon(Icons.calculate),
@@ -330,7 +326,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
           const SizedBox(height: 20),
 
-          // RESULT DISPLAY
           if (result.isNotEmpty)
             Card(
               color: Colors.blue.shade50,
@@ -353,31 +348,307 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
   }
 }
 
-// CGPA CALCULATOR SCREEN
-class CgpaCalculatorTab extends StatelessWidget {
+// ==========================================
+// COURSE MODEL
+// ==========================================
+
+class Course {
+  final String code;
+  final int creditUnit;
+  final String grade;
+
+  const Course({
+    required this.code,
+    required this.creditUnit,
+    required this.grade,
+  });
+}
+
+// ==========================================
+// CGPA CALCULATOR
+// ==========================================
+
+class CgpaCalculatorTab extends StatefulWidget {
   const CgpaCalculatorTab({super.key});
 
   @override
+  State<CgpaCalculatorTab> createState() =>
+      _CgpaCalculatorTabState();
+}
+
+class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController courseController =
+      TextEditingController();
+
+  final TextEditingController creditController =
+      TextEditingController();
+
+  String selectedGrade = 'A';
+
+  final List<Course> courses = [];
+
+  final List<String> grades = [
+    'A', 'B', 'C', 'D', 'E', 'F'
+  ];
+
+  @override
+  void dispose() {
+    courseController.dispose();
+    creditController.dispose();
+    super.dispose();
+  }
+
+  // ADD COURSE
+  void addCourse() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final newCourse = Course(
+      code: courseController.text.trim().toUpperCase(),
+      creditUnit: int.parse(creditController.text.trim()),
+      grade: selectedGrade,
+    );
+
+    setState(() {
+      courses.add(newCourse);
+
+      courseController.clear();
+      creditController.clear();
+
+      selectedGrade = 'A';
+    });
+
+    FocusScope.of(context).unfocus();
+  }
+
+  // REMOVE COURSE
+  void removeCourse(int index) {
+    setState(() {
+      courses.removeAt(index);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Center(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.school,
-            size: 60,
-            color: Colors.blue,
-          ),
-          SizedBox(height: 16),
-          Text(
+          const Text(
             'CGPA Calculator',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
           ),
-          SizedBox(height: 8),
-          Text('Calculate your GPA with ease.'),
+
+          const SizedBox(height: 8),
+
+          const Text(
+            'Add your courses and their grades.',
+            style: TextStyle(color: Colors.grey),
+          ),
+
+          const SizedBox(height: 24),
+
+          // COURSE INPUT FORM
+          Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Course Code',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: courseController,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. SEN301',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.book),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a course code.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Credit Unit',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: creditController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. 3',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.numbers),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter the credit unit.';
+                    }
+
+                    final unit = int.tryParse(value.trim());
+
+                    if (unit == null) {
+                      return 'Enter a valid whole number.';
+                    }
+
+                    if (unit <= 0) {
+                      return 'Credit unit must be greater than zero.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Grade',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                DropdownButtonFormField<String>(
+                  value: selectedGrade,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.grade),
+                  ),
+                  items: grades.map((grade) {
+                    return DropdownMenuItem(
+                      value: grade,
+                      child: Text('Grade $grade'),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        selectedGrade = value;
+                      });
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 20),
+
+                ElevatedButton.icon(
+                  onPressed: addCourse,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Course'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.all(16),
+                    backgroundColor: Colors.blue,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          // COURSE LIST HEADING
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Added Courses',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              Text(
+                '${courses.length} courses',
+                style: const TextStyle(color: Colors.grey),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          // COURSE LIST
+          if (courses.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.menu_book,
+                      size: 45,
+                      color: Colors.grey,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'No courses added yet.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ...courses.asMap().entries.map((entry) {
+              final index = entry.key;
+              final course = entry.value;
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.blue.shade100,
+                    child: Text(
+                      course.grade,
+                      style: const TextStyle(
+                        color: Colors.blue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    course.code,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${course.creditUnit} Credit Unit(s)',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: Colors.red,
+                    ),
+                    tooltip: 'Remove course',
+                    onPressed: () => removeCourse(index),
+                  ),
+                ),
+              );
+            }),
         ],
       ),
     );
