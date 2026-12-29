@@ -193,21 +193,17 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 8),
-
           const Text(
             'Convert between different measurement units.',
             style: TextStyle(color: Colors.grey),
           ),
-
           const SizedBox(height: 24),
 
           const Text(
             'Conversion Category',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
 
           DropdownButtonFormField<String>(
@@ -235,7 +231,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
             'Enter Value',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
 
           TextField(
@@ -257,7 +252,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
             'Convert From',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
 
           DropdownButtonFormField<String>(
@@ -287,7 +281,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
             'Convert To',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
 
           DropdownButtonFormField<String>(
@@ -362,6 +355,29 @@ class Course {
     required this.creditUnit,
     required this.grade,
   });
+
+  // Convert letter grade into grade points.
+  double get gradePoint {
+    switch (grade) {
+      case 'A':
+        return 5;
+      case 'B':
+        return 4;
+      case 'C':
+        return 3;
+      case 'D':
+        return 2;
+      case 'E':
+        return 1;
+      default:
+        return 0;
+    }
+  }
+
+  // Calculate the weighted points for this course.
+  double get weightedPoint {
+    return creditUnit * gradePoint;
+  }
 }
 
 // ==========================================
@@ -400,7 +416,36 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
     super.dispose();
   }
 
+  // ========================================
+  // GPA CALCULATION
+  // ========================================
+
+  int get totalCreditUnits {
+    return courses.fold(
+      0,
+      (total, course) => total + course.creditUnit,
+    );
+  }
+
+  double get totalWeightedPoints {
+    return courses.fold(
+      0,
+      (total, course) => total + course.weightedPoint,
+    );
+  }
+
+  double get gpa {
+    if (totalCreditUnits == 0) {
+      return 0;
+    }
+
+    return totalWeightedPoints / totalCreditUnits;
+  }
+
+  // ========================================
   // ADD COURSE
+  // ========================================
+
   void addCourse() {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -424,11 +469,75 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
     FocusScope.of(context).unfocus();
   }
 
+  // ========================================
   // REMOVE COURSE
+  // ========================================
+
   void removeCourse(int index) {
     setState(() {
       courses.removeAt(index);
     });
+  }
+
+  // ========================================
+  // GPA SUMMARY CARD
+  // ========================================
+
+  Widget buildGpaSummary() {
+    return Card(
+      color: Colors.blue.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const Text(
+              'Your GPA',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              gpa.toStringAsFixed(2),
+              style: const TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
+            ),
+
+            const Text(
+              'Out of 5.00',
+              style: TextStyle(color: Colors.blue),
+            ),
+
+            const Divider(height: 30),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _SummaryItem(
+                  label: 'Courses',
+                  value: '${courses.length}',
+                ),
+                _SummaryItem(
+                  label: 'Credit Units',
+                  value: '$totalCreditUnits',
+                ),
+                _SummaryItem(
+                  label: 'Grade Points',
+                  value: totalWeightedPoints.toStringAsFixed(1),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -449,7 +558,7 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
           const SizedBox(height: 8),
 
           const Text(
-            'Add your courses and their grades.',
+            'Add your courses and calculate your GPA.',
             style: TextStyle(color: Colors.grey),
           ),
 
@@ -569,6 +678,12 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
 
           const SizedBox(height: 30),
 
+          // GPA SUMMARY
+          if (courses.isNotEmpty) ...[
+            buildGpaSummary(),
+            const SizedBox(height: 24),
+          ],
+
           // COURSE LIST HEADING
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -636,7 +751,9 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
                     ),
                   ),
                   subtitle: Text(
-                    '${course.creditUnit} Credit Unit(s)',
+                    '${course.creditUnit} Credit Unit(s) • '
+                    '${course.gradePoint.toStringAsFixed(0)} Grade Point(s) '
+                    '• ${course.weightedPoint.toStringAsFixed(1)} Weighted Points',
                   ),
                   trailing: IconButton(
                     icon: const Icon(
@@ -651,6 +768,44 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
             }),
         ],
       ),
+    );
+  }
+}
+
+// ==========================================
+// GPA SUMMARY ITEM
+// ==========================================
+
+class _SummaryItem extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SummaryItem({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.blue,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.blueGrey,
+          ),
+        ),
+      ],
     );
   }
 }
