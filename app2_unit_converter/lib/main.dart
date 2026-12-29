@@ -5,6 +5,10 @@ void main() {
   runApp(const SmartCalculatorApp());
 }
 
+// --------------------------------------------------
+// APP
+// --------------------------------------------------
+
 class SmartCalculatorApp extends StatelessWidget {
   const SmartCalculatorApp({super.key});
 
@@ -16,11 +20,32 @@ class SmartCalculatorApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
         brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFF6F8FC),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.blue,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+        ),
       ),
       home: const CalculatorHomePage(),
     );
   }
 }
+
+// --------------------------------------------------
+// HOME PAGE AND NAVIGATION
+// --------------------------------------------------
 
 class CalculatorHomePage extends StatefulWidget {
   const CalculatorHomePage({super.key});
@@ -42,12 +67,19 @@ class _CalculatorHomePageState extends State<CalculatorHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Smart Student Calculator'),
+        title: Text(
+          selectedIndex == 0
+              ? 'Smart Unit Converter'
+              : 'Quick CGPA Calculator',
+        ),
         centerTitle: true,
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
-      body: pages[selectedIndex],
+      body: SafeArea(
+        child: IndexedStack(
+          index: selectedIndex,
+          children: pages,
+        ),
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,
         onTap: (index) {
@@ -58,11 +90,11 @@ class _CalculatorHomePageState extends State<CalculatorHomePage> {
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.swap_horiz),
-            label: 'Unit Converter',
+            label: 'Converter',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.school),
-            label: 'CGPA Calculator',
+            label: 'CGPA',
           ),
         ],
       ),
@@ -70,9 +102,9 @@ class _CalculatorHomePageState extends State<CalculatorHomePage> {
   }
 }
 
-// ==========================================
+// --------------------------------------------------
 // UNIT CONVERTER
-// ==========================================
+// --------------------------------------------------
 
 class UnitConverterTab extends StatefulWidget {
   const UnitConverterTab({super.key});
@@ -89,7 +121,6 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
   String selectedCategory = 'Temperature';
   String fromUnit = 'Celsius';
   String toUnit = 'Fahrenheit';
-
   String result = '';
 
   final Map<String, List<String>> units = {
@@ -104,7 +135,9 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
     super.dispose();
   }
 
-  void changeCategory(String category) {
+  void changeCategory(String? category) {
+    if (category == null) return;
+
     setState(() {
       selectedCategory = category;
       fromUnit = units[category]![0];
@@ -114,43 +147,43 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
   }
 
   double convert(double value) {
-    // TEMPERATURE
-    if (selectedCategory == 'Temperature') {
-      if (fromUnit == toUnit) return value;
 
+    if (fromUnit == toUnit) {
+      return value;
+    }
+
+    if (selectedCategory == 'Temperature') {
       if (fromUnit == 'Celsius') {
         return (value * 9 / 5) + 32;
       }
-
       return (value - 32) * 5 / 9;
     }
 
-    // LENGTH
     if (selectedCategory == 'Length') {
-      double metres;
+      double metres = value;
 
-      if (fromUnit == 'Metres') {
-        metres = value;
-      } else if (fromUnit == 'Centimetres') {
+      if (fromUnit == 'Centimetres') {
         metres = value / 100;
-      } else {
-        metres = value / 3.28084;
+      } else if (fromUnit == 'Feet') {
+        metres = value * 0.3048;
       }
 
-      if (toUnit == 'Metres') return metres;
       if (toUnit == 'Centimetres') return metres * 100;
-
-      return metres * 3.28084;
+      if (toUnit == 'Feet') return metres / 0.3048;
+      return metres;
     }
 
-    // WEIGHT
-    if (fromUnit == toUnit) return value;
+    double kilograms = value;
 
-    if (fromUnit == 'Kilograms') {
-      return value * 2.20462;
+    if (fromUnit == 'Pounds') {
+      kilograms = value / 2.20462;
     }
 
-    return value / 2.20462;
+    if (toUnit == 'Pounds') {
+      return kilograms * 2.20462;
+    }
+
+    return kilograms;
   }
 
   void performConversion() {
@@ -165,7 +198,7 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
     if (selectedCategory != 'Temperature' && input < 0) {
       setState(() {
-        result = 'Negative values are not allowed.';
+        result = 'This category does not accept negative values.';
       });
       return;
     }
@@ -174,42 +207,42 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
 
     setState(() {
       result =
-          '${input.toStringAsFixed(2)} $fromUnit = '
           '${convertedValue.toStringAsFixed(2)} $toUnit';
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final availableUnits = units[selectedCategory]!;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Unit Converter',
+            'Convert units easily',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Convert between different measurement units.',
-            style: TextStyle(color: Colors.grey),
+          const SizedBox(height: 6),
+          Text(
+            'Choose a category, enter a value and convert.',
+            style: TextStyle(color: Colors.grey.shade600),
           ),
           const SizedBox(height: 24),
 
           const Text(
-            'Conversion Category',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            'Conversion category',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-
           DropdownButtonFormField<String>(
             value: selectedCategory,
+            isExpanded: true,
             decoration: const InputDecoration(
-              border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.category),
             ),
             items: units.keys.map((category) {
@@ -218,21 +251,16 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
                 child: Text(category),
               );
             }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                changeCategory(value);
-              }
-            },
+            onChanged: changeCategory,
           ),
 
           const SizedBox(height: 20),
 
           const Text(
-            'Enter Value',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            'Value to convert',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-
           TextField(
             controller: valueController,
             keyboardType: const TextInputType.numberWithOptions(
@@ -240,110 +268,154 @@ class _UnitConverterTabState extends State<UnitConverterTab> {
               signed: true,
             ),
             decoration: const InputDecoration(
-              border: OutlineInputBorder(),
               hintText: 'Enter a value',
-              prefixIcon: Icon(Icons.numbers),
+              prefixIcon: Icon(Icons.edit),
             ),
+            onChanged: (_) {
+              if (result.isNotEmpty) {
+                setState(() {
+                  result = '';
+                });
+              }
+            },
           ),
 
           const SizedBox(height: 20),
 
-          const Text(
-            'Convert From',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-
-          DropdownButtonFormField<String>(
-            value: fromUnit,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-            ),
-            items: units[selectedCategory]!.map((unit) {
-              return DropdownMenuItem(
-                value: unit,
-                child: Text(unit),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  fromUnit = value;
-                  result = '';
-                });
-              }
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          const Text(
-            'Convert To',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-
-          DropdownButtonFormField<String>(
-            value: toUnit,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-            ),
-            items: units[selectedCategory]!.map((unit) {
-              return DropdownMenuItem(
-                value: unit,
-                child: Text(unit),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  toUnit = value;
-                  result = '';
-                });
-              }
-            },
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'From',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: fromUnit,
+                      isExpanded: true,
+                      items: availableUnits.map((unit) {
+                        return DropdownMenuItem(
+                          value: unit,
+                          child: Text(unit),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          fromUnit = value;
+                          result = '';
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'To',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: toUnit,
+                      isExpanded: true,
+                      items: availableUnits.map((unit) {
+                        return DropdownMenuItem(
+                          value: unit,
+                          child: Text(unit),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          toUnit = value;
+                          result = '';
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 24),
 
-          ElevatedButton.icon(
-            onPressed: performConversion,
-            icon: const Icon(Icons.calculate),
-            label: const Text('Convert'),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.all(16),
-              backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: performConversion,
+              icon: const Icon(Icons.calculate),
+              label: const Text('Convert'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+              ),
             ),
           ),
 
-          const SizedBox(height: 20),
-
-          if (result.isNotEmpty)
+          if (result.isNotEmpty) ...[
+            const SizedBox(height: 24),
             Card(
               color: Colors.blue.shade50,
+              elevation: 0,
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Text(
-                  result,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue,
-                  ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      color: Colors.blue.shade700,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Conversion result',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            result,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: result.startsWith('Please') ||
+                                      result.startsWith('This')
+                                  ? Colors.red
+                                  : Colors.blue.shade800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
   }
 }
 
-// ==========================================
+// --------------------------------------------------
 // COURSE MODEL
-// ==========================================
+// --------------------------------------------------
 
 class Course {
   final String code;
@@ -356,7 +428,6 @@ class Course {
     required this.grade,
   });
 
-  // Convert letter grade into grade points.
   double get gradePoint {
     switch (grade) {
       case 'A':
@@ -374,15 +445,12 @@ class Course {
     }
   }
 
-  // Calculate the weighted points for this course.
-  double get weightedPoint {
-    return creditUnit * gradePoint;
-  }
+  double get weightedPoint => creditUnit * gradePoint;
 }
 
-// ==========================================
+// --------------------------------------------------
 // CGPA CALCULATOR
-// ==========================================
+// --------------------------------------------------
 
 class CgpaCalculatorTab extends StatefulWidget {
   const CgpaCalculatorTab({super.key});
@@ -401,24 +469,26 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
   final TextEditingController creditController =
       TextEditingController();
 
+  final TextEditingController previousCgpaController =
+      TextEditingController();
+
+  final TextEditingController previousCreditsController =
+      TextEditingController();
+
   String selectedGrade = 'A';
 
-  final List<Course> courses = [];
+  final List<String> grades = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-  final List<String> grades = [
-    'A', 'B', 'C', 'D', 'E', 'F'
-  ];
+  final List<Course> courses = [];
 
   @override
   void dispose() {
     courseController.dispose();
     creditController.dispose();
+    previousCgpaController.dispose();
+    previousCreditsController.dispose();
     super.dispose();
   }
-
-  // ========================================
-  // GPA CALCULATION
-  // ========================================
 
   int get totalCreditUnits {
     return courses.fold(
@@ -434,99 +504,254 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
     );
   }
 
-  double get gpa {
-    if (totalCreditUnits == 0) {
-      return 0;
-    }
-
+  double get semesterGpa {
+    if (totalCreditUnits == 0) return 0;
     return totalWeightedPoints / totalCreditUnits;
   }
 
-  // ========================================
-  // ADD COURSE
-  // ========================================
+  bool get hasPreviousData {
+    return previousCgpaController.text.trim().isNotEmpty ||
+        previousCreditsController.text.trim().isNotEmpty;
+  }
+
+  String? get previousDataError {
+    final cgpaText = previousCgpaController.text.trim();
+    final creditsText = previousCreditsController.text.trim();
+
+    if (cgpaText.isEmpty && creditsText.isEmpty) {
+      return null;
+    }
+
+    if (cgpaText.isEmpty || creditsText.isEmpty) {
+      return 'Enter both previous CGPA and previous credit units.';
+    }
+
+    final previousCgpa = double.tryParse(cgpaText);
+    final previousCredits = int.tryParse(creditsText);
+
+    if (previousCgpa == null ||
+        previousCgpa < 0 ||
+        previousCgpa > 5) {
+      return 'Previous CGPA must be between 0 and 5.';
+    }
+
+    if (previousCredits == null || previousCredits <= 0) {
+      return 'Previous credit units must be a positive whole number.';
+    }
+
+    return null;
+  }
+
+  double get cumulativeCgpa {
+    final previousCgpa =
+        double.tryParse(previousCgpaController.text.trim()) ?? 0;
+
+    final previousCredits =
+        int.tryParse(previousCreditsController.text.trim()) ?? 0;
+
+    final combinedCredits = previousCredits + totalCreditUnits;
+
+    if (combinedCredits == 0) return 0;
+
+    final previousWeightedPoints =
+        previousCgpa * previousCredits;
+
+    return (previousWeightedPoints + totalWeightedPoints) /
+        combinedCredits;
+  }
 
   void addCourse() {
-    if (!_formKey.currentState!.validate()) {
+    if (!_formKey.currentState!.validate()) return;
+
+    final code = courseController.text.trim().toUpperCase();
+
+    final alreadyExists = courses.any(
+      (course) => course.code.toLowerCase() == code.toLowerCase(),
+    );
+
+    if (alreadyExists) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$code has already been added.'),
+          backgroundColor: Colors.orange.shade800,
+        ),
+      );
       return;
     }
 
-    final newCourse = Course(
-      code: courseController.text.trim().toUpperCase(),
+    final course = Course(
+      code: code,
       creditUnit: int.parse(creditController.text.trim()),
       grade: selectedGrade,
     );
 
     setState(() {
-      courses.add(newCourse);
-
+      courses.add(course);
       courseController.clear();
       creditController.clear();
-
       selectedGrade = 'A';
     });
 
     FocusScope.of(context).unfocus();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$code added successfully.'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
-  // ========================================
-  // REMOVE COURSE
-  // ========================================
-
   void removeCourse(int index) {
+    final removedCourse = courses[index];
+
     setState(() {
       courses.removeAt(index);
     });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${removedCourse.code} removed.'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
-  // ========================================
-  // GPA SUMMARY CARD
-  // ========================================
+  Future<void> clearAllCourses() async {
+    if (courses.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Clear all courses?'),
+          content: const Text(
+            'This will remove every course currently entered. '
+            'This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Clear all'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      setState(() {
+        courses.clear();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All courses cleared.')),
+      );
+    }
+  }
 
   Widget buildGpaSummary() {
+    final previousError = previousDataError;
+
+    final hasCurrentCourses = courses.isNotEmpty;
+    final hasValidPreviousData =
+        hasPreviousData && previousError == null;
+
     return Card(
       color: Colors.blue.shade50,
+      elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Your GPA',
+              'Academic Summary',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.blue,
               ),
             ),
+            const SizedBox(height: 16),
 
-            const SizedBox(height: 10),
-
-            Text(
-              gpa.toStringAsFixed(2),
-              style: const TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.bold,
-                color: Colors.blue,
+            if (hasCurrentCourses) ...[
+              const Text(
+                'Semester GPA',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                semesterGpa.toStringAsFixed(2),
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue.shade800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Based on the courses entered in this semester.',
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 16),
+              const Divider(),
+            ],
 
-            const Text(
-              'Out of 5.00',
-              style: TextStyle(color: Colors.blue),
-            ),
+            if (hasPreviousData && previousError != null) ...[
+              Text(
+                previousError,
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
 
-            const Divider(height: 30),
+            if (hasPreviousData && previousError == null ||
+                hasCurrentCourses && !hasPreviousData) ...[
+              const Text(
+                'Cumulative CGPA',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                cumulativeCgpa.toStringAsFixed(2),
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green.shade800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                hasValidPreviousData
+                    ? 'Includes your previous academic record.'
+                    : 'Currently based on this semester only.',
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 16),
+            ],
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            Wrap(
+              spacing: 20,
+              runSpacing: 12,
               children: [
                 _SummaryItem(
                   label: 'Courses',
-                  value: '${courses.length}',
+                  value: courses.length.toString(),
                 ),
                 _SummaryItem(
-                  label: 'Credit Units',
-                  value: '$totalCreditUnits',
+                  label: 'Current Credits',
+                  value: totalCreditUnits.toString(),
                 ),
                 _SummaryItem(
                   label: 'Grade Points',
@@ -545,236 +770,302 @@ class _CgpaCalculatorTabState extends State<CgpaCalculatorTab> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'CGPA Calculator',
+            'Calculate your GPA',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: FontWeight.bold,
             ),
           ),
-
-          const SizedBox(height: 8),
-
-          const Text(
-            'Add your courses and calculate your GPA.',
-            style: TextStyle(color: Colors.grey),
+          const SizedBox(height: 6),
+          Text(
+            'Add your courses and grades to calculate your results.',
+            style: TextStyle(color: Colors.grey.shade600),
           ),
 
           const SizedBox(height: 24),
 
           // COURSE INPUT FORM
-          Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Course Code',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-
-                const SizedBox(height: 8),
-
-                TextFormField(
-                  controller: courseController,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. SEN301',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.book),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter a course code.';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                const Text(
-                  'Credit Unit',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-
-                const SizedBox(height: 8),
-
-                TextFormField(
-                  controller: creditController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. 3',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.numbers),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter the credit unit.';
-                    }
-
-                    final unit = int.tryParse(value.trim());
-
-                    if (unit == null) {
-                      return 'Enter a valid whole number.';
-                    }
-
-                    if (unit <= 0) {
-                      return 'Credit unit must be greater than zero.';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                const Text(
-                  'Grade',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-
-                const SizedBox(height: 8),
-
-                DropdownButtonFormField<String>(
-                  value: selectedGrade,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.grade),
-                  ),
-                  items: grades.map((grade) {
-                    return DropdownMenuItem(
-                      value: grade,
-                      child: Text('Grade $grade'),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        selectedGrade = value;
-                      });
-                    }
-                  },
-                ),
-
-                const SizedBox(height: 20),
-
-                ElevatedButton.icon(
-                  onPressed: addCourse,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Course'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.all(16),
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 30),
-
-          // GPA SUMMARY
-          if (courses.isNotEmpty) ...[
-            buildGpaSummary(),
-            const SizedBox(height: 24),
-          ],
-
-          // COURSE LIST HEADING
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Added Courses',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              Text(
-                '${courses.length} courses',
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // COURSE LIST
-          if (courses.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
+          Card(
+            elevation: 0,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.menu_book,
-                      size: 45,
-                      color: Colors.grey,
+                    const Text(
+                      'Add a course',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    SizedBox(height: 12),
-                    Text(
-                      'No courses added yet.',
-                      style: TextStyle(color: Colors.grey),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: courseController,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                        labelText: 'Course code',
+                        hintText: 'e.g. SEN301',
+                        prefixIcon: Icon(Icons.book),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter a course code.';
+                        }
+
+                        if (value.trim().length < 3) {
+                          return 'Course code is too short.';
+                        }
+
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    TextFormField(
+                      controller: creditController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Credit units',
+                        hintText: 'e.g. 3',
+                        prefixIcon: Icon(Icons.numbers),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter credit units.';
+                        }
+
+                        final credits = int.tryParse(value.trim());
+
+                        if (credits == null) {
+                          return 'Enter a valid whole number.';
+                        }
+
+                        if (credits <= 0) {
+                          return 'Credit units must be greater than zero.';
+                        }
+
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    DropdownButtonFormField<String>(
+                      value: selectedGrade,
+                      decoration: const InputDecoration(
+                        labelText: 'Grade',
+                        prefixIcon: Icon(Icons.grade),
+                      ),
+                      items: grades.map((grade) {
+                        return DropdownMenuItem(
+                          value: grade,
+                          child: Text(grade),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          selectedGrade = value;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: addCourse,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add Course'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // PREVIOUS ACADEMIC RECORD
+          const Text(
+            'Previous academic record (optional)',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Enter your previous CGPA and completed credit units '
+            'to calculate your cumulative CGPA.',
+            style: TextStyle(color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: previousCgpaController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Previous CGPA',
+                    hintText: 'e.g. 4.20',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: previousCreditsController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Previous credits',
+                    hintText: 'e.g. 40',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          // COURSE LIST HEADER
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Your Courses',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (courses.isNotEmpty)
+                TextButton.icon(
+                  onPressed: clearAllCourses,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Clear all'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.red,
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          if (courses.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.menu_book_outlined,
+                    size: 42,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'No courses added yet',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your courses will appear here.',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
             )
           else
-            ...courses.asMap().entries.map((entry) {
-              final index = entry.key;
-              final course = entry.value;
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: courses.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final course = courses[index];
 
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.blue.shade100,
-                    child: Text(
-                      course.grade,
+                return Card(
+                  elevation: 0,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.blue.shade50,
+                      child: Text(
+                        course.grade,
+                        style: TextStyle(
+                          color: Colors.blue.shade800,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      course.code,
                       style: const TextStyle(
-                        color: Colors.blue,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  title: Text(
-                    course.code,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                    subtitle: Text(
+                      '${course.creditUnit} credit units'
+                      ' • ${course.gradePoint.toStringAsFixed(1)} grade points'
+                      ' • ${course.weightedPoint.toStringAsFixed(1)} weighted points',
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.red,
+                      ),
+                      tooltip: 'Remove course',
+                      onPressed: () => removeCourse(index),
                     ),
                   ),
-                  subtitle: Text(
-                    '${course.creditUnit} Credit Unit(s) • '
-                    '${course.gradePoint.toStringAsFixed(0)} Grade Point(s) '
-                    '• ${course.weightedPoint.toStringAsFixed(1)} Weighted Points',
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: Colors.red,
-                    ),
-                    tooltip: 'Remove course',
-                    onPressed: () => removeCourse(index),
-                  ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
+
+          const SizedBox(height: 20),
+
+          // GPA SUMMARY
+          if (courses.isNotEmpty || hasPreviousData)
+            buildGpaSummary(),
+
+          const SizedBox(height: 30),
         ],
       ),
     );
   }
 }
 
-// ==========================================
-// GPA SUMMARY ITEM
-// ==========================================
+// --------------------------------------------------
+// SUMMARY WIDGET
+// --------------------------------------------------
 
 class _SummaryItem extends StatelessWidget {
   final String label;
@@ -788,21 +1079,21 @@ class _SummaryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey.shade700,
+          ),
+        ),
+        const SizedBox(height: 3),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.bold,
-            color: Colors.blue,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.blueGrey,
           ),
         ),
       ],
